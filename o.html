@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Employee Registration with QR</title>
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js" type="module"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js" type="module"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to right, #5b86e5, #36d1dc);
+      color: #333;
+      padding: 30px;
+    }
+    .container {
+      max-width: 600px;
+      background: #fff;
+      padding: 25px;
+      margin: auto;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.2);
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #36d1dc;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background-color: #5b86e5;
+    }
+    #statusResult {
+      text-align: center;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Employee Registration</h2>
+    <form id="employeeForm">
+      <input type="text" id="empName" placeholder="Name" required>
+      <input type="text" id="empFather" placeholder="Father's Name" required>
+      <input type="number" id="empAge" placeholder="Age" required>
+      <select id="empGender" required>
+        <option value="">Select Gender</option>
+        <option>Male</option>
+        <option>Female</option>
+      </select>
+      <input type="date" id="empDob" required>
+      <input type="text" id="empAddress" placeholder="Address" required>
+      <input type="text" id="empPhone" placeholder="Phone Number" required>
+      <input type="text" id="empRole" placeholder="Role" required>
+      <button type="submit">Register</button>
+    </form>
+  </div>
+
+  <div class="container">
+    <h2>Check Status</h2>
+    <form id="statusForm">
+      <input type="text" id="statusPhone" placeholder="Enter Your Phone Number" required>
+      <button type="submit">Check</button>
+    </form>
+    <div id="statusResult"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
+    import { getDatabase, ref, push, set, get } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_AUTH_DOMAIN",
+      databaseURL: "YOUR_DATABASE_URL",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_BUCKET",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Employee registration with auto unique ID
+    document.getElementById("employeeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const empData = {
+        name: empName.value.trim(),
+        father: empFather.value.trim(),
+        age: empAge.value.trim(),
+        gender: empGender.value,
+        dob: empDob.value,
+        address: empAddress.value.trim(),
+        phone: empPhone.value.trim(),
+        role: empRole.value.trim(),
+        approved: false
+      };
+
+      const newEmpRef = push(ref(db, "EMPLOYEES"));
+      empData.empId = newEmpRef.key;
+
+      await set(newEmpRef, empData);
+      alert(`✅ Registered successfully! Your unique ID: ${empData.empId}`);
+      employeeForm.reset();
+    });
+
+    // Status check and QR code display
+    document.getElementById("statusForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const phone = statusPhone.value.trim();
+      const statusResult = document.getElementById("statusResult");
+      statusResult.innerHTML = "⏳ Checking...";
+
+      try {
+        const snapshot = await get(ref(db, "EMPLOYEES"));
+        if (snapshot.exists()) {
+          const employees = snapshot.val();
+          let empFound = null;
+
+          for (const key in employees) {
+            if (employees[key].phone === phone) {
+              empFound = employees[key];
+              break;
+            }
+          }
+
+          if (empFound) {
+            if (empFound.approved) {
+              const qrData = empFound.empId;
+
+              statusResult.innerHTML = `
+                <h3 style="color:green;">Approved ✅</h3>
+                <p>Your Unique Employee ID:</p>
+                <strong>${qrData}</strong><br>
+                <canvas id="qrCanvas"></canvas><br>
+                <button id="downloadQR">Download QR Code</button>
+              `;
+
+              // Generate QR Code
+              const canvas = document.getElementById("qrCanvas");
+              QRCode.toCanvas(canvas, qrData, { width: 200 });
+
+              // Download function
+              document.getElementById("downloadQR").addEventListener("click", () => {
+                const link = document.createElement("a");
+                link.download = `${empFound.name || "employee"}_QR.png`;
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+              });
+            } else {
+              statusResult.innerHTML = `<p>⏳ Your registration is pending admin approval.</p>`;
+            }
+          } else {
+            statusResult.innerHTML = `<p>❌ Phone number not found!</p>`;
+          }
+        } else {
+          statusResult.innerHTML = `<p>No data found!</p>`;
+        }
+      } catch (err) {
+        console.error(err);
+        statusResult.innerHTML = `<p>Error fetching data.</p>`;
+      }
+    });
+  </script>
+
+</body>
+</html>

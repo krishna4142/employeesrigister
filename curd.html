@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee CRUD with Firebase</title>
+  <style>
+    body { font-family: Arial; margin: 20px; background: #f4f4f4; }
+    h2 { color: #333; }
+    input, button { padding: 8px; margin: 5px; border-radius: 5px; border: 1px solid #ccc; }
+    button { cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; background: #fff; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #f0f0f0; }
+  </style>
+</head>
+<body>
+  <h2>Employee CRUD using Firebase Realtime Database</h2>
+
+  <input type="text" id="empId" placeholder="Employee ID">
+  <input type="text" id="empName" placeholder="Employee Name">
+  <input type="text" id="empDept" placeholder="Department">
+  <button onclick="createEmployee()">Add</button>
+  <button onclick="updateEmployee()">Update</button>
+  <button onclick="deleteEmployee()">Delete</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Name</th><th>Department</th>
+      </tr>
+    </thead>
+    <tbody id="employeeTable"></tbody>
+  </table>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    // Import the Firebase modules
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getDatabase, ref, set, update, remove, onValue } 
+      from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+    // Your Firebase configuration (replace this with your own)
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "employees-a79d2.firebaseapp.com",
+      databaseURL: "https://employees-a79d2-default-rtdb.firebaseio.com/",
+      projectId: "employees-a79d2",
+      storageBucket: "employees-a79d2.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // CREATE or UPDATE
+    window.createEmployee = function() {
+      const id = document.getElementById("empId").value;
+      const name = document.getElementById("empName").value;
+      const dept = document.getElementById("empDept").value;
+
+      if (!id || !name || !dept) return alert("Please fill all fields");
+
+      set(ref(db, "employees/" + id), {
+        name: name,
+        department: dept
+      }).then(() => {
+        alert("Employee added successfully!");
+        document.getElementById("empId").value = "";
+        document.getElementById("empName").value = "";
+        document.getElementById("empDept").value = "";
+      }).catch((error) => alert(error));
+    };
+
+    // READ (auto-update table)
+    const employeeTable = document.getElementById("employeeTable");
+    const employeesRef = ref(db, "employees");
+    onValue(employeesRef, (snapshot) => {
+      employeeTable.innerHTML = "";
+      snapshot.forEach((childSnapshot) => {
+        const data = childSnapshot.val();
+        employeeTable.innerHTML += `
+          <tr>
+            <td>${childSnapshot.key}</td>
+            <td>${data.name}</td>
+            <td>${data.department}</td>
+          </tr>
+        `;
+      });
+    });
+
+    // UPDATE
+    window.updateEmployee = function() {
+      const id = document.getElementById("empId").value;
+      const name = document.getElementById("empName").value;
+      const dept = document.getElementById("empDept").value;
+
+      if (!id) return alert("Enter employee ID to update");
+
+      update(ref(db, "employees/" + id), {
+        name: name,
+        department: dept
+      }).then(() => alert("Employee updated successfully!"))
+        .catch((error) => alert(error));
+    };
+
+    // DELETE
+    window.deleteEmployee = function() {
+      const id = document.getElementById("empId").value;
+      if (!id) return alert("Enter employee ID to delete");
+
+      remove(ref(db, "employees/" + id))
+        .then(() => alert("Employee deleted successfully!"))
+        .catch((error) => alert(error));
+    };
+  </script>
+</body>
+</html>

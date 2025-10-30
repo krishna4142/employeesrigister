@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Code Scanner + Admin Panel</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f4f7f9;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    header {
+      width: 100%;
+      background-color: #004d4d;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 30px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    header h1 { font-size: 20px; margin: 0; }
+
+    .nav-buttons button {
+      background: transparent;
+      border: 1px solid white;
+      border-radius: 5px;
+      color: white;
+      padding: 8px 15px;
+      margin-left: 10px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .nav-buttons button:hover {
+      background: white;
+      color: #004d4d;
+    }
+
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      margin-top: 50px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      width: 360px;
+    }
+
+    h2 { margin-bottom: 10px; color: #333; }
+
+    video {
+      width: 100%;
+      border-radius: 10px;
+      margin: 10px 0;
+      background: #000;
+    }
+
+    #output { color: #555; margin-top: 10px; }
+
+    button {
+      margin: 10px 5px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: teal;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover { background: #006666; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      width: 320px;
+      text-align: center;
+    }
+
+    input, select, textarea {
+      width: 90%;
+      padding: 8px;
+      margin: 6px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    #adminDashboard {
+      display: none;
+      background: white;
+      padding: 25px;
+      margin-top: 40px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+
+    #qrResult {
+      display: none;
+      margin-top: 15px;
+      padding: 15px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      background: #e6f7f7;
+      color: #004d4d;
+      text-align: left;
+      word-wrap: break-word;
+    }
+
+    #qrResult button { background: #004d4d; color: white; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <h1>QR Code System</h1>
+    <div class="nav-buttons">
+      <button id="employeesBtn">Employees</button>
+      <button id="statusBtn">Status</button>
+      <button id="adminBtn">Admin</button>
+    </div>
+  </header>
+
+  <!-- QR Scanner -->
+  <div class="container" id="scannerSection">
+    <h2>📷 QR Code Scanner</h2>
+    <p>Click "Start Camera" to scan QR codes</p>
+    <video id="camera" autoplay></video>
+    <div id="output">Camera stopped</div>
+    <div>
+      <button id="startBtn">Start Camera</button>
+      <button id="stopBtn">Stop Camera</button>
+    </div>
+
+    <div id="qrResult">
+      <strong>QR Code Data:</strong>
+      <p id="qrContent"></p>
+      <button id="copyBtn">📋 Copy</button>
+      <button id="rescanBtn">🔁 Scan Again</button>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div class="modal" id="adminModal">
+    <div class="modal-content">
+      <h3>Admin Login</h3>
+      <form id="adminLoginForm">
+        <input type="text" id="adminName" placeholder="Admin Name" required /><br>
+        <input type="password" id="adminPassword" placeholder="Password" required /><br>
+        <button type="submit">Login</button>
+        <button type="button" onclick="closeAdminLogin()">Cancel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Employee Registration Modal -->
+  <div class="modal" id="employeeModal">
+    <div class="modal-content">
+      <h3>🧾 Employee Registration</h3>
+      <form id="employeeForm">
+        <input type="text" id="empName" placeholder="Full Name" required /><br>
+        <input type="text" id="empFather" placeholder="Father's Name" required /><br>
+        <input type="number" id="empAge" placeholder="Age" required /><br>
+        <select id="empGender" required>
+          <option value="">Select Gender</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select><br>
+        <input type="date" id="empDob" required /><br>
+        <textarea id="empAddress" placeholder="Address" required></textarea><br>
+        <input type="tel" id="empPhone" placeholder="Phone Number" pattern="[0-9]{10}" required /><br>
+        <select id="empRole" required>
+          <option value="">Select Role</option>
+          <option value="Employee">Employee</option>
+          <option value="Staff">Staff</option>
+        </select><br>
+        <button type="submit">Register</button>
+        <button type="button" onclick="closeEmployeeForm()">Cancel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="adminDashboard">
+    <h2>👨‍💼 Admin Dashboard</h2>
+    <button id="showEmployeesBtn">Show Today Employees</button>
+    <button id="showStaffBtn">Show Staff</button>
+    <button id="showTasksBtn">Show Tasks</button>
+    <button onclick="logoutAdmin()" style="background:#d9534f;">Logout</button>
+
+    <!-- Tasks list -->
+    <div id="tasksList" style="margin-top:20px;"></div>
+  </div>
+
+  <!-- Status Modal -->
+  <div class="modal" id="statusModal">
+    <div class="modal-content">
+      <h3>Employee Status</h3>
+      <form id="statusForm">
+        <input type="tel" id="statusPhone" placeholder="Enter your phone number" pattern="[0-9]{10}" required /><br>
+        <button type="submit">Check Status</button>
+        <button type="button" onclick="closeStatusForm()">Cancel</button>
+      </form>
+      <div id="statusResult" style="margin-top: 15px; text-align:center;"></div>
+    </div>
+  </div>
+
+  <!-- QRCode.js -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+  <!-- jsQR -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
+  <!-- Firebase + Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getDatabase, ref, set, get, child, push, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "employees-a79d2.firebaseapp.com",
+      databaseURL: "https://employees-a79d2-default-rtdb.firebaseio.com/",
+      projectId: "employees-a79d2",
+      storageBucket: "employees-a79d2.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // QR Scanner
+    const video = document.getElementById("camera");
+    const output = document.getElementById("output");
+    const qrResult = document.getElementById("qrResult");
+    const qrContent = document.getElementById("qrContent");
+    const copyBtn = document.getElementById("copyBtn");
+    const rescanBtn = document.getElementById("rescanBtn");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    let stream, scanning = false;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        video.srcObject = stream;
+        scanning = true;
+        output.textContent = "📡 Scanning for QR code...";
+        qrResult.style.display = "none";
+        scanLoop();
+      } catch (err) {
+        output.textContent = "🚫 Camera access denied or not available.";
+      }
+    }
+
+    function stopCamera() {
+      scanning = false;
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      output.textContent = "Camera stopped";
+    }
+
+    function scanLoop() {
+      if (!scanning) return;
+      requestAnimationFrame(scanLoop);
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+        if (code) { displayQRData(code.data); stopCamera(); }
+      }
+    }
+
+    function displayQRData(data) {
+      qrContent.textContent = data;
+      qrResult.style.display = "block";
+      output.textContent = "✅ QR code detected!";
+    }
+
+    copyBtn.onclick = () => { navigator.clipboard.writeText(qrContent.textContent); alert("📋 Copied!"); };
+    rescanBtn.onclick = () => { qrResult.style.display="none"; qrContent.textContent=""; startCamera(); };
+    startBtn.onclick = startCamera;
+    stopBtn.onclick = stopCamera;
+
+    // Admin login
+    const adminModal = document.getElementById("adminModal");
+    const adminBtn = document.getElementById("adminBtn");
+    const adminDashboard = document.getElementById("adminDashboard");
+    const scannerSection = document.getElementById("scannerSection");
+    adminBtn.onclick = () => adminModal.style.display="flex";
+    window.closeAdminLogin = () => adminModal.style.display="none";
+
+    document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const adminName = document.getElementById("adminName").value.trim();
+      const adminPassword = document.getElementById("adminPassword").value.trim();
+      try {
+        const dbRef = ref(db);
+        const snapshot = await get(child(dbRef, "ADMIN"));
+        if (snapshot.exists()) {
+          const adminData = snapshot.val();
+          if (adminName === adminData.name && adminPassword === adminData.pwd) {
+            alert(`✅ Welcome ${adminData.name}!`);
+            adminModal.style.display="none";
+            scannerSection.style.display="none";
+            adminDashboard.style.display="block";
+          } else alert("❌ Invalid credentials!");
+        } else alert("⚠️ ADMIN node not found!");
+      } catch(err){console.error(err); alert("🚫 Firebase error.");}
+    });
+
+    window.logoutAdmin = () => { adminDashboard.style.display="none"; scannerSection.style.display="block"; };
+
+    // Employee registration
+    const employeeModal = document.getElementById("employeeModal");
+    const employeesBtn = document.getElementById("employeesBtn");
+    employeesBtn.onclick = () => employeeModal.style.display="flex";
+    window.closeEmployeeForm = () => employeeModal.style.display="none";
+
+    document.getElementById("employeeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const empData = {
+        name: document.getElementById("empName").value.trim(),
+        father: document.getElementById("empFather").value.trim(),
+        age: document.getElementById("empAge").value.trim(),
+        gender: document.getElementById("empGender").value,
+        dob: document.getElementById("empDob").value,
+        address: document.getElementById("empAddress").value.trim(),
+        phone: document.getElementById("empPhone").value.trim(),
+        role: document.getElementById("empRole").value,
+        approved: false
+      };
+      const newEmpRef = push(ref(db, "EMPLOYEES"));
+      await set(newEmpRef, empData);
+      alert("✅ Employee registered!");
+      employeeModal.style.display="none";
+      document.getElementById("employeeForm").reset();
+    });
+
+    // Status Modal
+    const statusModal = document.getElementById("statusModal");
+    const statusBtn = document.getElementById("statusBtn");
+    statusBtn.onclick = () => statusModal.style.display = "flex";
+    window.closeStatusForm = () => { statusModal.style.display="none"; document.getElementById("statusResult").innerHTML=""; };
+
+    // document.getElementById("statusForm").addEventListener("submit", async (e) => {
+    //   e.preventDefault();
+    //   const phone = document.getElementById("statusPhone").value.trim();
+    //   const statusResult = document.getElementById("statusResult");
+    //   statusResult.innerHTML = "⌛ Checking status...";
+    //   try {
+    //     const dbRef = ref(db);
+    //     const snapshot = await get(child(dbRef, "EMPLOYEES"));
+    //     if (snapshot.exists()) {
+    //       const employees = snapshot.val();
+    //       let empFound = null;
+    //       for (const key in employees) {
+    //         if (employees[key].phone === phone) {
+    //           empFound = { id: key, ...employees[key] };
+    //           break;
+    //         }
+    //       }
+    //       if (empFound) {
+    //         if (empFound.approved) {
+    //           statusResult.innerHTML = `<p>✅ Your registration is approved!</p><div id="qrDiv"></div>`;
+    //           QRCode.toCanvas(document.getElementById("qrDiv"), empFound.id, { width: 200 });
+    //         } else {
+    //           statusResult.innerHTML = `<p>⏳ Your registration is pending approval.</p>`;
+    //         }
+    //       } else statusResult.innerHTML = "❌ Phone number not found!";
+    //     } else statusResult.innerHTML = "⚠️ No employees in database!";
+    //   } catch(err){ console.error(err); statusResult.innerHTML = "🚫 Firebase error!"; }
+    // });
+
+    document.getElementById("statusForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const phone = document.getElementById("statusPhone").value.trim();
+  const statusResult = document.getElementById("statusResult");
+  statusResult.innerHTML = "⌛ Checking status...";
+
+  try {
+    const snapshot = await get(ref(db, "EMPLOYEES"));
+    if (snapshot.exists()) {
+      const employees = snapshot.val();
+      let empFound = null;
+
+      for (const key in employees) {
+        if (employees[key].phone === phone) {
+          empFound = { id: key, ...employees[key] };
+          break;
+        }
+      }
+
+      if (empFound) {
+        if (empFound.approved) {
+          // ✅ Create a QR card like your qrpage.html
+          statusResult.innerHTML = `
+            <div style="background:#fff; padding:20px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.2); display:inline-block;">
+              <h3 style="background:linear-gradient(to right, red, orange, blue); -webkit-background-clip:text; color:transparent; font-size:22px; font-weight:bold;">QR CODE</h3>
+              <p style="color:green;">Generate QR Code...</p>
+              <div id="qrDiv" style="margin-top:10px;"><img src= https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${empFound.id} style='position:relative;'></img></div>
+              <p style="font-size:13px; color:#333; margin-top:8px;">User ID: ${empFound.id}</p>
+            </div>
+          `;
+          QRCode.toCanvas(document.getElementById("qrDiv"), empFound.id, { width: 200 });
+        } else {
+          statusResult.innerHTML = `<p>⏳ Your registration is pending approval.</p>`;
+        }
+      } else {
+        statusResult.innerHTML = "❌ Phone number not found!";
+      }
+    } else {
+      statusResult.innerHTML = "⚠️ No employees in database!";
+    }
+  } catch (err) {
+    console.error(err);
+    statusResult.innerHTML = "🚫 Firebase error!";
+  }
+});
+
+
+
+    document.getElementById("showTasksBtn").addEventListener("click", async () => {
+  const tasksList = document.getElementById("tasksList");
+  tasksList.innerHTML = "⌛ Loading tasks...";
+  try {
+    const snapshot = await get(ref(db, "EMPLOYEES"));
+    if (snapshot.exists()) {
+      const employees = snapshot.val();
+      let html = "";
+      let pendingCount = 0;
+      for (const key in employees) {
+        if (!employees[key].approved) {
+          pendingCount++;
+          html += `
+            <div style="border:1px solid #ccc; padding:10px; margin:5px; border-radius:5px;">
+              <p><strong>Name:</strong> ${employees[key].name}</p>
+              <p><strong>Phone:</strong> ${employees[key].phone}</p>
+              <button onclick="approveEmployee('${key}')">✅ Approve</button>
+            </div>
+          `;
+        }
+      }
+      tasksList.innerHTML = pendingCount ? html : "<p>🎉 No pending tasks!</p>";
+    } else tasksList.innerHTML = "<p>⚠️ No employees found.</p>";
+  } catch(err) {
+    console.error(err);
+    tasksList.innerHTML = "🚫 Error fetching tasks!";
+  }
+});
+
+window.approveEmployee = async (empId) => {
+  try {
+    await update(ref(db, "EMPLOYEES/" + empId), { approved: true });
+    alert("✅ Employee approved!");
+    document.getElementById("showTasksBtn").click(); // Refresh task list
+  } catch(err) {
+    console.error(err);
+    alert("🚫 Error approving employee!");
+  }
+};
+
+
+// Show Staff
+document.getElementById("showStaffBtn").addEventListener("click", async () => {
+  const tasksList = document.getElementById("tasksList");
+  tasksList.innerHTML = "⌛ Loading staff...";
+  try {
+    const snapshot = await get(ref(db, "EMPLOYEES"));
+    if (snapshot.exists()) {
+      const employees = snapshot.val();
+      let html = "";
+      let count = 0;
+      for (const key in employees) {
+        if (employees[key].role === "Staff") {
+          count++;
+          html += `
+            <div style="border:1px solid #ccc; padding:10px; margin:5px; border-radius:5px;">
+              <p><strong>Name:</strong> ${employees[key].name}</p>
+              <p><strong>ID:</strong> ${key}</p>
+              <button onclick="removeEmployee('${key}')">🗑 Remove</button>
+            </div>
+          `;
+        }
+      }
+      tasksList.innerHTML = count ? html : "<p>⚠️ No staff found.</p>";
+    } else tasksList.innerHTML = "<p>⚠️ No employees in database!</p>";
+  } catch(err) {
+    console.error(err);
+    tasksList.innerHTML = "🚫 Error fetching staff!";
+  }
+});
+
+// Show Employees
+document.getElementById("showEmployeesBtn").addEventListener("click", async () => {
+  const tasksList = document.getElementById("tasksList");
+  tasksList.innerHTML = "⌛ Loading employees...";
+  try {
+    const snapshot = await get(ref(db, "EMPLOYEES"));
+    if (snapshot.exists()) {
+      const employees = snapshot.val();
+      let html = "";
+      let count = 0;
+      for (const key in employees) {
+        if (employees[key].role === "Employee") {
+          count++;
+          html += `
+            <div style="border:1px solid #ccc; padding:10px; margin:5px; border-radius:5px;">
+              <p><strong>Name:</strong> ${employees[key].name}</p>
+              <p><strong>ID:</strong> ${key}</p>
+              <button onclick="removeEmployee('${key}')">🗑 Remove</button>
+            </div>
+          `;
+        }
+      }
+      tasksList.innerHTML = count ? html : "<p>⚠️ No employees found.</p>";
+    } else tasksList.innerHTML = "<p>⚠️ No employees in database!</p>";
+  } catch(err) {
+    console.error(err);
+    tasksList.innerHTML = "🚫 Error fetching employees!";
+  }
+});
+
+// Remove employee/staff
+window.removeEmployee = async (empId) => {
+  if (!confirm("⚠️ Are you sure you want to remove this entry?")) return;
+  try {
+    await set(ref(db, "EMPLOYEES/" + empId), null); // Deletes from Firebase
+    alert("✅ Entry removed!");
+    // Refresh all views
+    document.getElementById("showEmployeesBtn").click();
+    document.getElementById("showStaffBtn").click();
+    document.getElementById("showTasksBtn").click();
+  } catch(err) {
+    console.error(err);
+    alert("🚫 Error removing entry!");
+  }
+};
+
+  </script>
+</body>
+</html>
